@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Stay Finder</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f0f0;
+      margin: 0;
+      padding: 0;
+    }
+    .top-bar {
+      background-color: #333;
+      color: white;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .language-select {
+      background: white;
+      color: black;
+      border-radius: 4px;
+      padding: 5px;
+    }
+    .container {
+      max-width: 500px;
+      margin: 20px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h2 {
+      margin-bottom: 30px;
+    }
+    button {
+      padding: 12px 20px;
+      margin: 10px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .user-btn { background-color: #007bff; color: white; }
+    .owner-btn { background-color: #28a745; color: white; }
+    .form-container { display: none; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    label {
+      text-align: left;
+      display: block;
+      margin-top: 15px;
+    }
+    #preview img {
+      width: 100px;
+      margin: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div><strong>Smart Stay Finder</strong></div>
+    <div>
+      <label for="lang">Language: </label>
+      <select id="lang" class="language-select" onchange="switchLanguage(this.value)">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="container" id="roleSelection">
+    <h2 id="chooseRole">Are you a User or an Owner?</h2>
+    <button class="user-btn" onclick="selectRole('user')" id="userBtn">User</button>
+    <button class="owner-btn" onclick="selectRole('owner')" id="ownerBtn">Owner</button>
+  </div>
+
+  <div class="container form-container" id="ownerForm">
+    <h2 id="addPropHeading">Add Your Property</h2>
+    <form id="propertyForm">
+      <label for="title" id="titleLabel">Property Title:</label>
+      <input type="text" id="title" name="title" required />
+
+      <label for="type" id="typeLabel">Property Type:</label>
+      <select id="type" name="type" required>
+        <option value="PG">PG</option>
+        <option value="Flat">Flat</option>
+        <option value="Hotel">Hotel</option>
+      </select>
+
+      <label for="address" id="addressLabel">Address:</label>
+      <textarea id="address" name="address" rows="3" required></textarea>
+
+      <label for="rent" id="rentLabel">Monthly Rent (INR):</label>
+      <input type="number" id="rent" name="rent" required />
+
+      <label for="gender" id="genderLabel">Gender Preference:</label>
+      <select id="gender" name="gender">
+        <option value="Any">Any</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+      </select>
+
+      <label id="facilitiesLabel">Facilities:</label><br />
+      <input type="checkbox" name="facility" value="WiFi" /> WiFi
+      <input type="checkbox" name="facility" value="AC" /> AC
+      <input type="checkbox" name="facility" value="Parking" /> Parking
+      <input type="checkbox" name="facility" value="Food" /> Food
+
+      <label for="images" id="uploadLabel">Upload Property Images:</label>
+      <input type="file" id="images" name="images" accept="image/*" multiple />
+      <div id="preview"></div>
+
+      <button type="submit" id="submitBtn">Submit</button>
+    </form>
+  </div>
+
+  <div class="container form-container" id="userView">
+    <h2 id="availableHeading">Available Property List</h2>
+    <label><strong>Select your required facilities:</strong></label><br />
+    <input type="checkbox" name="ufacility" value="WiFi" /> WiFi
+    <input type="checkbox" name="ufacility" value="AC" /> AC
+    <input type="checkbox" name="ufacility" value="Parking" /> Parking
+    <input type="checkbox" name="ufacility" value="Food" /> Food
+    <br><br>
+    <button onclick="showFilteredProperties()">Filter</button>
+    <ul id="propertyList" style="text-align:left"></ul>
+  </div>
+
+  <script>
+    const sampleProperties = [
+      { title: "1BHK PG", type: "PG", address: "Patna", rent: 4500, gender: "Male", facilities: ["WiFi", "Food"] },
+      { title: "Flat to Let", type: "Flat", address: "Delhi", rent: 7000, gender: "Any", facilities: ["AC", "Parking"] },
+      { title: "Budget PG", type: "PG", address: "Ranchi", rent: 3500, gender: "Female", facilities: ["WiFi"] }
+    ];
+
+    function selectRole(role) {
+      document.getElementById('roleSelection').style.display = 'none';
+      if (role === 'owner') {
+        document.getElementById('ownerForm').style.display = 'block';
+      } else {
+        document.getElementById('userView').style.display = 'block';
+        showFilteredProperties();
+      }
+    }
+
+    function getSelectedUserFacilities() {
+      return [...document.querySelectorAll('input[name="ufacility"]:checked')].map(cb => cb.value);
+    }
+
+    function showFilteredProperties() {
+      const selectedFacilities = getSelectedUserFacilities();
+      const list = document.getElementById('propertyList');
+      list.innerHTML = '';
+      const filtered = sampleProperties.filter(p =>
+        selectedFacilities.every(fac => p.facilities.includes(fac))
+      );
+      if (filtered.length === 0) {
+        list.innerHTML = '<li>No matching properties found.</li>';
+      } else {
+        filtered.forEach(p => {
+          const item = document.createElement('li');
+          item.innerHTML = `<strong>${p.title}</strong> (${p.type})<br>Address: ${p.address}<br>Rent: ₹${p.rent}/month<br>Gender: ${p.gender}<br>Facilities: ${p.facilities.join(', ')}`;
+          list.appendChild(item);
+        });
+      }
+    }
+
+    function switchLanguage(lang) {
+      const text = {
+        en: {
+          chooseRole: "Are you a User or an Owner?",
+          userBtn: "User",
+          ownerBtn: "Owner",
+          addPropHeading: "Add Your Property",
+          titleLabel: "Property Title:",
+          typeLabel: "Property Type:",
+          addressLabel: "Address:",
+          rentLabel: "Monthly Rent (INR):",
+          genderLabel: "Gender Preference:",
+          facilitiesLabel: "Facilities:",
+          uploadLabel: "Upload Property Images:",
+          submitBtn: "Submit",
+          availableHeading: "Available Property List"
+        },
+        hi: {
+          chooseRole: "क्या आप उपयोगकर्ता हैं या मालिक?",
+          userBtn: "उपयोगकर्ता",
+          ownerBtn: "मालिक",
+          addPropHeading: "अपनी प्रॉपर्टी जोड़ें",
+          titleLabel: "प्रॉपर्टी का नाम:",
+          typeLabel: "प्रॉपर्टी प्रकार:",
+          addressLabel: "पूरा पता:",
+          rentLabel: "मासिक किराया (रु.):",
+          genderLabel: "जेंडर प्राथमिकता:",
+          facilitiesLabel: "सुविधाएँ:",
+          uploadLabel: "प्रॉपर्टी की फोटो अपलोड करें:",
+          submitBtn: "सबमिट करें",
+          availableHeading: "उपलब्ध प्रॉपर्टी लिस्ट"
+        }
+      };
+
+      const t = text[lang];
+      for (const key in t) {
+        const el = document.getElementById(key);
+        if (el) el.innerText = t[key];
+      }
+    }
+
+    document.getElementById('images').addEventListener('change', function(e) {
+      const preview = document.getElementById('preview');
+      preview.innerHTML = '';
+      [...e.target.files].forEach(file => {
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        preview.appendChild(img);
+      });
+    });
+
+    document.getElementById('propertyForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      alert("Property successfully added! (Backend connection required)");
+    });
+  </script>
+
+</body>
+</html>
